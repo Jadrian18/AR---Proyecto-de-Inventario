@@ -11,7 +11,7 @@
 
   <body style="margin: 0; overflow: hidden">
     <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind;"
+      mindar-image="imageTargetSrc: ./targets2.mind; maxTrack: 2;"
       color-space="sRGB"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
@@ -19,11 +19,16 @@
       <!-- Assets: hijo directo de a-scene -->
       <a-assets timeout="60000">
         <a-asset-item id="modelo-3d" src="./asus3d.glb"></a-asset-item>
+        <a-asset-item id="modelo-3d-2" src="./acer3d.glb"></a-asset-item>
       </a-assets>
 
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-      <!-- Ancla de MindAR vinculada al primer target (índice 0) -->
+      <!-- Luces para el modelo 3D -->
+      <a-light type="ambient" intensity="0.8"></a-light>
+      <a-light type="directional" intensity="0.6" position="1 2 1"></a-light>
+
+      <!-- ================= TARGET 0: McTrio (field1) ================= -->
       <a-entity id="target-0" mindar-image-target="targetIndex: 0">
 
         <!-- Modelo 3D -->
@@ -31,33 +36,31 @@
           id="modelo-producto"
           src="#modelo-3d"
           position="0 -0.25 0.05"
-          scale="2 2 2"
+          scale="0.2 0.2 0.2"
           rotation="0 0 0"
         ></a-gltf-model>
 
         <!-- Borde de la tarjeta -->
         <a-plane
-          id="card-border"
+          id="card-border-1"
           position="0 0.65 -0.05"
           width="1.25"
           height="0.75"
-          color="#006400"
-          opacity="0.95"
+          material="shader: flat; color: #006400; opacity: 0.95; transparent: true"
         ></a-plane>
 
         <!-- Fondo de la tarjeta -->
         <a-plane
-          id="card-bg"
+          id="card-bg-1"
           position="0 0.65 0"
           width="1.1"
           height="0.6"
-          color="#C8FFC8"
-          opacity="0.9"
+          material="shader: flat; color: #C8FFC8; opacity: 0.9; transparent: true"
         ></a-plane>
 
         <!-- Textos -->
         <a-text
-          id="txt-titulo"
+          id="txt-titulo-1"
           value="Producto: SKU-001"
           position="-0.48 0.82 0.01"
           width="1.8"
@@ -65,7 +68,7 @@
         ></a-text>
 
         <a-text
-          id="txt-stock"
+          id="txt-stock-1"
           value="Stock actual: --"
           position="-0.48 0.65 0.01"
           width="1.6"
@@ -73,28 +76,102 @@
         ></a-text>
 
         <a-text
-          id="txt-minimo"
+          id="txt-minimo-1"
           value="Minimo / Estado: --"
           position="-0.48 0.48 0.01"
           width="1.6"
           color="#003300"
         ></a-text>
+      </a-entity>
 
+      <!-- ================= TARGET 1: McCombo (field2) ================= -->
+      <a-entity id="target-1" mindar-image-target="targetIndex: 1">
+
+        <!-- Si quieres un modelo 3D aquí, agrégalo igual que en el target 0 -->
+
+        <!-- Borde de la tarjeta -->
+        <a-plane
+          id="card-border-2"
+          position="0 0.65 -0.05"
+          width="1.25"
+          height="0.75"
+          material="shader: flat; color: #006400; opacity: 0.95; transparent: true"
+        ></a-plane>
+
+        <!-- Fondo de la tarjeta -->
+        <a-plane
+          id="card-bg-2"
+          position="0 0.65 0"
+          width="1.1"
+          height="0.6"
+          material="shader: flat; color: #C8FFC8; opacity: 0.9; transparent: true"
+        ></a-plane>
+
+        <!-- Textos -->
+        <a-text
+          id="txt-titulo-2"
+          value="Producto: SKU-002"
+          position="-0.48 0.82 0.01"
+          width="1.8"
+          color="#003300"
+        ></a-text>
+
+        <a-text
+          id="txt-stock-2"
+          value="Stock actual: --"
+          position="-0.48 0.65 0.01"
+          width="1.6"
+          color="#003300"
+        ></a-text>
+
+        <a-text
+          id="txt-minimo-2"
+          value="Minimo / Estado: --"
+          position="-0.48 0.48 0.01"
+          width="1.6"
+          color="#003300"
+        ></a-text>
       </a-entity>
     </a-scene>
 
     <script>
       const CHANNEL_ID = '3592759';
       const READ_API_KEY = 'I3JTBMN8EEXU66O5';
+      const STOCK_MINIMO = 30;
 
       const THINGSPEAK_URL = READ_API_KEY
         ? `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds/last.json?api_key=${READ_API_KEY}`
         : `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds/last.json`;
 
-      function setTextColor(color) {
-        ['#txt-titulo', '#txt-stock', '#txt-minimo'].forEach((id) =>
-          document.querySelector(id).setAttribute('color', color)
-        );
+      // Actualiza una tarjeta. "n" es 1 o 2 (el número de la tarjeta)
+      function actualizarTarjeta(n, valor) {
+        const stockTxt = document.querySelector(`#txt-stock-${n}`);
+        const estadoTxt = document.querySelector(`#txt-minimo-${n}`);
+        const panel = document.querySelector(`#card-bg-${n}`);
+        const titulo = document.querySelector(`#txt-titulo-${n}`);
+
+        const stock = Number(valor);
+
+        // Si ThingSpeak no trae dato para ese field
+        if (valor === null || valor === undefined || valor === '' || isNaN(stock)) {
+          stockTxt.setAttribute('value', 'Stock actual: --');
+          estadoTxt.setAttribute('value', 'Sin datos');
+          return;
+        }
+
+        stockTxt.setAttribute('value', `Stock actual: ${stock} uds`);
+
+        const textos = [titulo, stockTxt, estadoTxt];
+
+        if (stock <= STOCK_MINIMO) {
+          estadoTxt.setAttribute('value', `Min: ${STOCK_MINIMO} | REABASTECER`);
+          panel.setAttribute('material', 'color', '#7f1d1d'); // Rojo
+          textos.forEach((t) => t.setAttribute('color', '#ffffff'));
+        } else {
+          estadoTxt.setAttribute('value', `Min: ${STOCK_MINIMO} | DISPONIBLE`);
+          panel.setAttribute('material', 'color', '#C8FFC8'); // Verde claro
+          textos.forEach((t) => t.setAttribute('color', '#003300'));
+        }
       }
 
       async function consultarThingSpeak() {
@@ -102,36 +179,19 @@
           const res = await fetch(THINGSPEAK_URL, { cache: 'no-store' });
           const data = await res.json();
 
-          const stockActual = Number(data.field1);
-          const stockMinimo = 5;
-
-          document
-            .querySelector('#txt-stock')
-            .setAttribute('value', `Stock actual: ${stockActual} uds`);
-
-          const panel = document.querySelector('#card-bg');
-          const estadoTxt = document.querySelector('#txt-minimo');
-
-          if (stockActual <= stockMinimo) {
-            estadoTxt.setAttribute('value', `Min: ${stockMinimo} | REABASTECER`);
-            panel.setAttribute('color', '#7f1d1d'); // Rojo
-            setTextColor('#ffffff');
-          } else {
-            estadoTxt.setAttribute('value', `Min: ${stockMinimo} | DISPONIBLE`);
-            panel.setAttribute('color', '#C8FFC8');
-            setTextColor('#003300');
-          }
+          actualizarTarjeta(1, data.field1); // McTrio
+          actualizarTarjeta(2, data.field2); // McCombo
         } catch (error) {
-          document
-            .querySelector('#txt-minimo')
-            .setAttribute('value', 'Error al leer ThingSpeak');
+          ['#txt-minimo-1', '#txt-minimo-2'].forEach((id) =>
+            document.querySelector(id).setAttribute('value', 'Error al leer ThingSpeak')
+          );
           console.error('Error ThingSpeak:', error);
         }
       }
 
-      document
-        .querySelector('#target-0')
-        .addEventListener('targetFound', consultarThingSpeak);
+      // Consulta al detectar cualquiera de los targets y cada 5 segundos
+      document.querySelector('#target-0').addEventListener('targetFound', consultarThingSpeak);
+      document.querySelector('#target-1').addEventListener('targetFound', consultarThingSpeak);
       setInterval(consultarThingSpeak, 5000);
     </script>
   </body>
