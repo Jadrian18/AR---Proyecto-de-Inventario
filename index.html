@@ -25,7 +25,35 @@
         width: 140px !important;
         height: 140px !important;
       }
-    </style>
+    
+      .mindar-ui-overlay.mindar-ui-scanning {
+        display: flex !important;
+        align-items: flex-end !important;
+        justify-content: flex-start !important;
+        padding: 20px !important;
+        box-sizing: border-box !important;
+      }
+    
+      .mindar-ui-overlay.mindar-ui-scanning .scanning {
+        position: relative !important;
+        width: 140px !important;
+        height: 140px !important;
+        margin: 0 !important;
+      }
+    
+      /* Fuerza a los elementos internos (como el círculo/línea) a alinearse abajo a la izquierda */
+      .mindar-ui-overlay.mindar-ui-scanning .scanning > * {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+</style>
   </head>
   
   <body style="margin: 0; overflow: hidden">
