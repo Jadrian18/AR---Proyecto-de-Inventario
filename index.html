@@ -3,12 +3,12 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Almacén Inteligente AR</title>
-  
+
     <!-- A-Frame y MindAR -->
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   </head>
-  
+
   <body style="margin: 0; overflow: hidden">
     <a-scene
       mindar-image="imageTargetSrc: ./targets.mind;"
@@ -17,13 +17,26 @@
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
     >
+      <!-- Assets: hijo directo de a-scene -->
+      <a-assets timeout="60000">
+        <a-asset-item id="modelo-3d" src="./asus3d.glb"></a-asset-item>
+      </a-assets>
+
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-      <!-- Ancla de MindAR vinculada al primer target compilado en targets.mind (índice 0) -->
+      <!-- Ancla de MindAR vinculada al primer target (índice 0) -->
       <a-entity id="target-0" mindar-image-target="targetIndex: 0">
 
-        <!-- Plano exterior: funciona como recuadro/borde de la tarjeta.
-             Es un poco más grande que card-bg (+0.05 en ancho y alto) y va en z="-0.005" para quedar detrás -->
+        <!-- Modelo 3D -->
+        <a-gltf-model
+          id="modelo-producto"
+          src="#modelo-3d"
+          position="0 -0.25 0.05"
+          scale="0.2 0.2 0.2"
+          rotation="0 0 0"
+        ></a-gltf-model>
+
+        <!-- Borde de la tarjeta -->
         <a-plane
           id="card-border"
           position="0 0.65 -0.05"
@@ -32,8 +45,8 @@
           color="#006400"
           opacity="0.95"
         ></a-plane>
-      
-        <!-- Plano principal: fondo oscuro de la tarjeta donde van los datos del producto -->
+
+        <!-- Fondo de la tarjeta -->
         <a-plane
           id="card-bg"
           position="0 0.65 0"
@@ -42,57 +55,54 @@
           color="#C8FFC8"
           opacity="0.9"
         ></a-plane>
-      
-        <!-- Texto 1 (encabezado): identificador del producto. Va en z="0.01" para quedar delante del fondo -->
+
+        <!-- Textos -->
         <a-text
           id="txt-titulo"
           value="Producto: SKU-001"
           position="-0.48 0.82 0.01"
           width="1.8"
-          color="#ffffff"
+          color="#003300"
         ></a-text>
-      
-        <!-- Texto 2 (dato principal): lectura actual de stock proveniente de ThingSpeak -->
+
         <a-text
           id="txt-stock"
           value="Stock actual: --"
           position="-0.48 0.65 0.01"
           width="1.6"
-          color="#ffffff"
+          color="#003300"
         ></a-text>
-      
-        <!-- Texto 3 (estado/alerta): referencia mínima o estado de reposición -->
+
         <a-text
           id="txt-minimo"
           value="Minimo / Estado: --"
           position="-0.48 0.48 0.01"
           width="1.6"
-          color="#ffffff"
+          color="#003300"
         ></a-text>
-      
+
       </a-entity>
     </a-scene>
 
     <script>
-      // [FALTANTE 1]Listo Pon aquí el ID de tu canal de ThingSpeak
       const CHANNEL_ID = '3592759';
-
-      // [FALTANTE 2]Listo Si tu canal es PRIVADO, pon aquí tu Read API Key; si es público, déjalo vacío ""
       const READ_API_KEY = 'I3JTBMN8EEXU66O5';
 
-      // Construye la URL oficial de ThingSpeak para leer el último dato en JSON
       const THINGSPEAK_URL = READ_API_KEY
         ? `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds/last.json?api_key=${READ_API_KEY}`
         : `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds/last.json`;
 
+      function setTextColor(color) {
+        ['#txt-titulo', '#txt-stock', '#txt-minimo'].forEach((id) =>
+          document.querySelector(id).setAttribute('color', color)
+        );
+      }
+
       async function consultarThingSpeak() {
         try {
-          // Petición HTTP GET a ThingSpeak sin caché para ver el último envío
           const res = await fetch(THINGSPEAK_URL, { cache: 'no-store' });
           const data = await res.json();
 
-          // [FALTANTE 3] Asocia cada "field" de ThingSpeak con lo que significa en tu almacén
-          // Ejemplo: field1 = stock actual, field2 = stock mínimo
           const stockActual = Number(data.field1);
           const stockMinimo = 5;
 
@@ -104,14 +114,13 @@
           const estadoTxt = document.querySelector('#txt-minimo');
 
           if (stockActual <= stockMinimo) {
-            estadoTxt.setAttribute(
-              'value',
-              `Min: ${stockMinimo} | REABASTECER`
-            );
+            estadoTxt.setAttribute('value', `Min: ${stockMinimo} | REABASTECER`);
             panel.setAttribute('color', '#7f1d1d'); // Rojo
+            setTextColor('#ffffff');
           } else {
             estadoTxt.setAttribute('value', `Min: ${stockMinimo} | DISPONIBLE`);
             panel.setAttribute('color', '#C8FFC8');
+            setTextColor('#003300');
           }
         } catch (error) {
           document
@@ -121,7 +130,6 @@
         }
       }
 
-      // Consulta al detectar el target y cada 5 segundos
       document
         .querySelector('#target-0')
         .addEventListener('targetFound', consultarThingSpeak);
