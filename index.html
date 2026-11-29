@@ -1,59 +1,20 @@
 <!DOCTYPE html>
 <html lang="es">
   <head>
-    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Almacén Inteligente AR - ThingSpeak</title>
-
-    <!-- Librerías para 3D/AR y rastreo de imagen -->
+    <title>Almacén Inteligente AR</title>
+  
+    <!-- A-Frame y MindAR -->
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-
-    <!-- Colocar icono de carga de Mindar abajo a la izquierda-->
+  
     <style>
-      /* Mueve el contenedor de escaneo de MindAR hacia abajo a la izquierda */
+      /* Oculta el círculo de carga inicial y el recuadro/animación de escaneo */
+      .mindar-ui-overlay.mindar-ui-loading,
       .mindar-ui-overlay.mindar-ui-scanning {
-        display: flex !important;
-        align-items: flex-end !important;
-        justify-content: flex-start !important;
-        padding: 20px !important;
-        box-sizing: border-box;
+        display: none !important;
       }
-    
-      /* Ajusta el tamaño del recuadro/círculo para que no ocupe toda la pantalla */
-      .mindar-ui-scanning .scanning {
-        width: 140px !important;
-        height: 140px !important;
-      }
-    
-      .mindar-ui-overlay.mindar-ui-scanning {
-        display: flex !important;
-        align-items: flex-end !important;
-        justify-content: flex-start !important;
-        padding: 20px !important;
-        box-sizing: border-box !important;
-      }
-    
-      .mindar-ui-overlay.mindar-ui-scanning .scanning {
-        position: relative !important;
-        width: 140px !important;
-        height: 140px !important;
-        margin: 0 !important;
-      }
-    
-      /* Fuerza a los elementos internos (como el círculo/línea) a alinearse abajo a la izquierda */
-      .mindar-ui-overlay.mindar-ui-scanning .scanning > * {
-        position: relative !important;
-        top: auto !important;
-        left: auto !important;
-        right: auto !important;
-        bottom: auto !important;
-        transform: none !important;
-        margin: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-      }
-</style>
+    </style>
   </head>
   
   <body style="margin: 0; overflow: hidden">
