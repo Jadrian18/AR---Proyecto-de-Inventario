@@ -19,17 +19,31 @@
     >
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-      <!-- Panel 3D anclado al target 0 -->
+      <!-- Ancla de MindAR vinculada al primer target compilado en targets.mind (índice 0) -->
       <a-entity id="target-0" mindar-image-target="targetIndex: 0">
+      
+        <!-- Plano exterior: funciona como recuadro/borde de la tarjeta.
+             Es un poco más grande que card-bg (+0.05 en ancho y alto) y va en z="-0.005" para quedar detrás -->
+        <a-plane
+          id="card-border"
+          position="0 0.65 -0.005"
+          width="1.15"
+          height="0.65"
+          color="#006400"
+          opacity="0.95"
+        ></a-plane>
+      
+        <!-- Plano principal: fondo oscuro de la tarjeta donde van los datos del producto -->
         <a-plane
           id="card-bg"
           position="0 0.65 0"
           width="1.1"
           height="0.6"
-          color="#1e293b"
+          color="#C8FFC8"
           opacity="0.9"
         ></a-plane>
-
+      
+        <!-- Texto 1 (encabezado): identificador del producto. Va en z="0.01" para quedar delante del fondo -->
         <a-text
           id="txt-titulo"
           value="Producto: SKU-001"
@@ -37,6 +51,8 @@
           width="1.8"
           color="#ffffff"
         ></a-text>
+      
+        <!-- Texto 2 (dato principal): lectura actual de stock proveniente de ThingSpeak -->
         <a-text
           id="txt-stock"
           value="Stock actual: --"
@@ -44,6 +60,8 @@
           width="1.6"
           color="#38bdf8"
         ></a-text>
+      
+        <!-- Texto 3 (estado/alerta): referencia mínima o estado de reposición -->
         <a-text
           id="txt-minimo"
           value="Minimo / Estado: --"
@@ -51,6 +69,7 @@
           width="1.6"
           color="#facc15"
         ></a-text>
+      
       </a-entity>
     </a-scene>
 
