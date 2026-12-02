@@ -28,9 +28,8 @@
       <a-light type="ambient" intensity="0.8"></a-light>
       <a-light type="directional" intensity="0.6" position="1 2 1"></a-light>
 
-      <!-- ================= TARGET 0: McTrio (field1) ================= -->
+      <!-- ================= TARGET 0: Laptop ASUS (field1) ================= -->
       <a-entity id="target-0" mindar-image-target="targetIndex: 0">
-
         <!-- Modelo 3D -->
         <a-gltf-model
           id="modelo-producto"
@@ -84,10 +83,8 @@
         ></a-text>
       </a-entity>
 
-      <!-- ================= TARGET 1: McCombo (field2) ================= -->
+      <!-- ================= TARGET 1: Laptop ACER (field2) ================= -->
       <a-entity id="target-1" mindar-image-target="targetIndex: 1">
-
-
         <a-gltf-model
           id="modelo-producto-2"
           src="#modelo-3d-2"
@@ -145,10 +142,29 @@
       const CHANNEL_ID = '3592759';
       const READ_API_KEY = 'I3JTBMN8EEXU66O5';
       const STOCK_MINIMO = 4;
+      const RESULTS_LIMIT = 50;
 
       const THINGSPEAK_URL = READ_API_KEY
-        ? `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds/last.json?api_key=${READ_API_KEY}`
-        : `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds/last.json`;
+        ? `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?api_key=${READ_API_KEY}&results=${RESULTS_LIMIT}`
+        : `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?results=${RESULTS_LIMIT}`;
+
+      // Busca el valor numérico válido más reciente para un campo específico
+      function obtenerUltimoValorValido(feeds, fieldName) {
+        if (!Array.isArray(feeds)) return null;
+
+        for (let i = feeds.length - 1; i >= 0; i--) {
+          const val = feeds[i][fieldName];
+          if (
+            val !== null &&
+            val !== undefined &&
+            String(val).trim() !== '' &&
+            !Number.isNaN(Number(val))
+          ) {
+            return val;
+          }
+        }
+        return null;
+      }
 
       // Actualiza una tarjeta. "n" es 1 o 2 (el número de la tarjeta)
       function actualizarTarjeta(n, valor) {
@@ -160,8 +176,13 @@
 
         const stock = Number(valor);
 
-        // Si ThingSpeak no trae dato para ese field
-        if (valor === null || valor === undefined || valor === '' || isNaN(stock)) {
+        // Si no hay ningún registro numérico válido para ese field
+        if (
+          valor === null ||
+          valor === undefined ||
+          String(valor).trim() === '' ||
+          Number.isNaN(stock)
+        ) {
           stockTxt.setAttribute('value', 'Stock actual: --');
           estadoTxt.setAttribute('value', 'Sin datos');
           return;
@@ -174,11 +195,12 @@
         if (stock <= STOCK_MINIMO) {
           estadoTxt.setAttribute('value', `Min: ${STOCK_MINIMO} | REABASTECER`);
           panel.setAttribute('material', 'color', '#7f1d1d'); // Rojo
-          borde.setAttribute('material', 'color', '#7f0000');// Rojo oscuro
+          borde.setAttribute('material', 'color', '#7f0000'); // Rojo oscuro
           textos.forEach((t) => t.setAttribute('color', '#ffffff'));
         } else {
           estadoTxt.setAttribute('value', `Min: ${STOCK_MINIMO} | DISPONIBLE`);
           panel.setAttribute('material', 'color', '#C8FFC8'); // Verde claro
+          borde.setAttribute('material', 'color', '#006400'); // Verde oscuro
           textos.forEach((t) => t.setAttribute('color', '#003300'));
         }
       }
@@ -187,9 +209,13 @@
         try {
           const res = await fetch(THINGSPEAK_URL, { cache: 'no-store' });
           const data = await res.json();
+          const feeds = data.feeds || [];
 
-          actualizarTarjeta(1, data.field1); // McTrio
-          actualizarTarjeta(2, data.field2); // McCombo
+          const ultimoField1 = obtenerUltimoValorValido(feeds, 'field1');
+          const ultimoField2 = obtenerUltimoValorValido(feeds, 'field2');
+
+          actualizarTarjeta(1, ultimoField1); // Laptop ASUS
+          actualizarTarjeta(2, ultimoField2); // Laptop ACER
         } catch (error) {
           ['#txt-minimo-1', '#txt-minimo-2'].forEach((id) =>
             document.querySelector(id).setAttribute('value', 'Error al leer ThingSpeak')
@@ -198,7 +224,8 @@
         }
       }
 
-      // Consulta al detectar cualquiera de los targets y cada 5 segundos
+      // Consulta inicial, al detectar cualquiera de los targets y cada 5 segundos
+      consultarThingSpeak();
       document.querySelector('#target-0').addEventListener('targetFound', consultarThingSpeak);
       document.querySelector('#target-1').addEventListener('targetFound', consultarThingSpeak);
       setInterval(consultarThingSpeak, 5000);
